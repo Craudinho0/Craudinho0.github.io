@@ -7,16 +7,38 @@
 
 body {
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   color: #fff;
+  background: #000;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
 
 #bg-video {
+  /* proporção do vídeo enviado (1920x1200 = 1.6). Se for 16:9, use 1.7778 */
+  --bg-ratio: 1.6;
+
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  overflow: hidden;
+  background: #000;
+  pointer-events: none;
+}
+
+/* o player do YouTube é 16:9; aqui ele é ampliado para cobrir a tela
+   inteira (efeito "cover"), escondendo as tarjas pretas */
+#bg-video iframe {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: max(100vh, calc(100vw / var(--bg-ratio)));
+  width: calc(max(100vh, calc(100vw / var(--bg-ratio))) * 16 / 9);
+  transform: translate(-50%, -50%);
+  border: 0;
+  pointer-events: none;
 }
 
 body.loading .container,
@@ -47,27 +69,404 @@ body.loading .overlay {
   margin: 0;
 }
 
-#activity span {
+#activity-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ===== CARD DE ATIVIDADE (estilo Discord) ===== */
+.act-title-label {
+  margin-bottom: 2px;
+  align-self: flex-start;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 3px;
+  color: rgba(255, 255, 255, 0.55);
+  animation: actIn 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.act-card {
+  --accent: #23a55a;
+  width: min(300px, 86vw);
+  padding: 10px 12px 12px;
+  border-radius: 14px;
+  /* glass: sem borda, só vidro fosco + brilho suave */
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04)),
+    rgba(10, 10, 14, 0.28);
+  border: none;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  text-align: left;
+  letter-spacing: normal;
+  animation: actIn 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.act-card.spotify {
+  --accent: #5b656e;
+}
+
+@keyframes actIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.act-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.act-head span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.act-head svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+  color: var(--accent);
+}
+
+.act-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.act-art {
+  position: relative;
+  flex-shrink: 0;
+  width: 58px;
+  height: 58px;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.act-art svg {
+  width: 24px;
+  height: auto;
+  fill: currentColor;
+  color: var(--accent);
+}
+
+.act-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.act-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.3;
+}
+
+.act-title,
+.act-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.act-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.act-sub {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* tempo + barra da música */
+.act-time {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-top: 4px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.75);
 }
 
-#activity svg {
+.act-progress {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+
+.act-progress i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 2px;
+  background: #fff;
+  transition: width 1s linear;
+}
+
+/* tempo de jogo */
+.act-timer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.act-timer svg {
+  width: 16px;
+  height: auto;
+  fill: currentColor;
+}
+
+.act-status {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.85);
+  letter-spacing: 0.3px;
+}
+
+.act-emoji {
   width: 16px;
   height: 16px;
-  flex-shrink: 0;
-  fill: currentColor;
-  filter: drop-shadow(0px 0px 3px rgba(0, 0, 0, 0.8));
+  vertical-align: -3px;
 }
 
-/* Cores Discord */
-#activity .icon-game {
-  color: #23a55a;
+/* ===== PILHA "+1" (jogo + Spotify) ===== */
+.act-stack {
+  position: relative;
+  width: min(300px, 86vw);
+  padding-bottom: 20px;
 }
 
-#activity .icon-music {
-  color: #1db954;
+.act-stack .act-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+
+.act-peek {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 48px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 0 3px;
+  border: none;
+  border-radius: 0 0 14px 14px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03)),
+    rgba(10, 10, 14, 0.28);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  color: rgba(255, 255, 255, 0.8);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  z-index: 0;
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.act-peek:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.6);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .act-peek:hover {
+    transform: translateY(3px);
+    color: #fff;
+  }
+}
+
+.act-peek:active {
+  transform: translateY(2px);
+}
+
+/* ===== MODAL COM TODAS AS ATIVIDADES ===== */
+#act-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0.25s;
+}
+
+#act-modal.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.act-modal-box {
+  width: min(340px, 92vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 14px;
+  border-radius: 18px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04)),
+    rgba(10, 10, 14, 0.55);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  transform: translateY(10px) scale(0.96);
+  transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+#act-modal.open .act-modal-box {
+  transform: none;
+}
+
+.act-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.act-modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.act-modal-close:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.act-modal-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+.act-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* cards dentro do modal: sem vidro duplo */
+.act-modal-body .act-card {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@media (max-height: 420px) {
+  .act-peek {
+    display: none;
+  }
+
+  .act-stack {
+    padding-bottom: 0;
+  }
+}
+
+/* card do jogo: imagem grande, nome em destaque e timer embaixo */
+.act-card.game .act-body {
+  gap: 14px;
+}
+
+.act-card.game .act-art {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+}
+
+.act-card.game .act-title {
+  font-size: 15px;
+}
+
+.act-card.game .act-timer {
+  margin-top: 4px;
+}
+
+@media (max-height: 420px) {
+  .act-title-label,
+  .act-sub,
+  .act-timer {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .act-card {
+    width: min(290px, 90vw);
+    padding: 9px 10px 10px;
+  }
+
+  .act-art {
+    width: 50px;
+    height: 50px;
+  }
+
+  .act-card.game .act-art {
+    width: 62px;
+    height: 62px;
+  }
+
+  .act-stack {
+    width: min(290px, 90vw);
+  }
 }
 
 /* 🌟 ANIMAÇÃO TOPPER (Estado de Fade/Troca) */
@@ -91,6 +490,7 @@ body.loading .overlay {
 /* container continua full screen */
 .container {
   height: 100%;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -446,5 +846,425 @@ h1 {
     width: 45px;
     height: 45px;
     font-size: 22px;
+  }
+}
+
+
+/* =========================
+   AD BAR FIXO – KAYO EXTENSION
+========================= */
+.ad-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  translate: -50% 0;
+  z-index: 5;
+
+  width: min(970px, calc(100% - 24px));
+  height: 90px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #fff;
+  color: #111;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+
+  animation: adIn 0.6s cubic-bezier(0.23, 1, 0.32, 1) 1.8s backwards;
+}
+
+body.loading .ad-bar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes adIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ad-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding-left: 32px;
+  gap: 28px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ad-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.ad-logo {
+  display: block;
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+
+.ad-name {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+
+.ad-copy {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.ad-slide {
+  position: absolute;
+  inset: 0 0 8px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  pointer-events: none;
+}
+
+.ad-slide.active {
+  opacity: 1;
+  transform: none;
+}
+
+.ad-kicker {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: #f97316;
+}
+
+.ad-slide strong {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.ad-slide p {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #555;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ad-dots {
+  position: absolute;
+  left: 24px;
+  bottom: 7px;
+  display: flex;
+  gap: 4px;
+}
+
+.ad-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ccc;
+  transition: background 0.3s, width 0.3s;
+}
+
+.ad-dots i.active {
+  width: 14px;
+  border-radius: 3px;
+  background: #111;
+}
+
+.ad-cta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  transition: transform 0.2s, background 0.2s;
+}
+
+.ad-cta svg {
+  width: 16px;
+  height: 16px;
+  color: #facc15;
+}
+
+.ad-visual {
+  position: relative;
+  flex-shrink: 0;
+  align-self: stretch;
+  width: 250px;
+  background: #111;
+  clip-path: polygon(40px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.ad-visual img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+/* ícone "i" do canto, estilo AdChoices */
+.ad-info {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #1a73e8;
+}
+
+.ad-info svg {
+  width: 12px;
+  height: 12px;
+}
+
+@media (hover: hover) {
+  .ad-link:hover .ad-cta {
+    background: #333;
+    transform: translateX(2px);
+  }
+}
+
+/* telas médias: sem painel da direita, mais espaço pro texto */
+@media (max-width: 900px) {
+  .ad-visual {
+    display: none;
+  }
+
+  .ad-cta {
+    margin-right: 28px;
+  }
+}
+
+/* o conteúdo central não fica escondido atrás da faixa */
+.container {
+  padding-bottom: calc(110px + env(safe-area-inset-bottom));
+}
+
+
+/* =========================
+   MOBILE / TOUCH – AJUSTES EXTRAS
+========================= */
+
+/* Telas touch: sem "hover preso" depois do toque */
+@media (hover: none) {
+  .socials a:hover {
+    transform: none;
+    filter: none;
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #aaa;
+  }
+
+  .socials a:active {
+    transform: scale(0.92);
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .socials a:hover::before,
+  .socials a:hover::after {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 600px) {
+
+  /* blur pesado em cima de vídeo trava celular fraco */
+  .overlay {
+    backdrop-filter: blur(1.5px);
+    -webkit-backdrop-filter: blur(1.5px);
+    background: rgba(0, 0, 0, 0.25);
+  }
+
+  /* alvo de toque mínimo recomendado (44px) */
+  .socials {
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 100%;
+  }
+
+  .socials a {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* texto de atividade (Discord) não estoura a tela */
+  #activity {
+    max-width: 90vw;
+    text-align: center;
+    flex-wrap: wrap;
+  }
+
+  /* modal respeita o tamanho da tela e a área segura */
+  .img-modal img {
+    width: min(260px, 70vw);
+    height: min(260px, 70vw);
+  }
+
+  .close-btn {
+    top: calc(16px + env(safe-area-inset-top));
+    left: calc(16px + env(safe-area-inset-left));
+  }
+}
+
+/* Celular deitado (pouca altura): compacta o layout */
+@media (max-height: 480px) {
+  .content {
+    gap: 6px;
+  }
+
+  .avatar {
+    width: 64px;
+    height: 64px;
+  }
+
+  h1 {
+    font-size: 18px;
+  }
+
+  .socials {
+    margin-top: 8px;
+  }
+
+  .content::before {
+    inset: -40px;
+  }
+}
+
+/* Telas muito pequenas */
+@media (max-width: 340px) {
+  .socials {
+    gap: 10px;
+  }
+
+  .socials a {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* Respeita quem desativa animações no sistema */
+@media (prefers-reduced-motion: reduce) {
+  .content {
+    animation: none;
+  }
+
+  * {
+    transition: none !important;
+  }
+}
+
+/* Ad bar no mobile: faixa compacta (estilo banner 320x50) */
+@media (max-width: 700px) {
+  .ad-bar {
+    height: 64px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    width: calc(100% - 16px);
+  }
+
+  .ad-link {
+    padding-left: 10px;
+    gap: 10px;
+  }
+
+  .ad-logo {
+    width: 32px;
+    height: 32px;
+  }
+
+  .ad-name,
+  .ad-visual {
+    display: none;
+  }
+
+  .ad-copy {
+    padding-left: 0;
+  }
+
+  .ad-slide {
+    inset: 0;
+  }
+
+  .ad-kicker,
+  .ad-dots {
+    display: none;
+  }
+
+  .ad-slide strong {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+
+  .ad-slide p {
+    font-size: 10.5px;
+    line-height: 1.3;
+    margin-top: 2px;
+  }
+
+  .ad-cta {
+    margin-right: 22px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  .container {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Celular deitado: faixa ainda mais baixa */
+@media (max-height: 420px) {
+  .ad-bar {
+    height: 44px;
+  }
+
+  .ad-slide p {
+    display: none;
+  }
+
+  .ad-slide strong {
+    font-size: 12px;
+  }
+
+  .container {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+}
+
+/* sem animação de troca para quem desativa animações */
+@media (prefers-reduced-motion: reduce) {
+  .ad-slide {
+    transition: none;
+    transform: none;
   }
 }

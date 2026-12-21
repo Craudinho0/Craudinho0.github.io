@@ -48,9 +48,33 @@ avatar.addEventListener("load", () => {
     document.body.classList.remove('loading');
   }
 
-  video.addEventListener('loadeddata', showSite);
+  // ===== vídeo de fundo: YouTube (não listado), sem som e em loop =====
+  const BG_VIDEO_ID = 'i7PEy4RbNoE';
 
-  setTimeout(showSite, 2000);
+  window.onYouTubeIframeAPIReady = function () {
+    new YT.Player('bg-yt', {
+      videoId: BG_VIDEO_ID,
+      playerVars: {
+        autoplay: 1, mute: 1, loop: 1, playlist: BG_VIDEO_ID,
+        controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3,
+        modestbranding: 1, rel: 0, playsinline: 1, origin: location.origin
+      },
+      events: {
+        onReady: e => { e.target.mute(); e.target.playVideo(); },
+        onStateChange: e => {
+          if (e.data === YT.PlayerState.PLAYING) showSite();
+          if (e.data === YT.PlayerState.ENDED) e.target.playVideo(); // reforço do loop
+        }
+      }
+    });
+  };
+
+  const ytApi = document.createElement('script');
+  ytApi.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(ytApi);
+
+  // se o YouTube demorar (ou for bloqueado), mostra o site mesmo assim
+  setTimeout(showSite, 3000);
   
   //
 
@@ -75,6 +99,190 @@ const ICON_MUSIC = `
 </svg>
 `;
 
+const ICON_SPOTIFY = `<svg class="icon-spotify" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>`;
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+// monta a URL da imagem de um jogo/atividade do Discord
+function activityImage(act) {
+  const img = act?.assets?.large_image;
+  if (!img) return "";
+  if (img.startsWith("mp:")) return "https://media.discordapp.net/" + img.slice(3);
+  if (img.startsWith("spotify:")) return "https://i.scdn.co/image/" + img.slice(8);
+  if (act.application_id) return `https://cdn.discordapp.com/app-assets/${act.application_id}/${img}.png`;
+  return "";
+}
+
+// capa/imagem; se a imagem falhar, fica o ícone de fallback
+function artHTML(url, icon) {
+  const img = url
+    ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`
+    : "";
+  return `<div class="act-art">${icon}${img}</div>`;
+}
+
+const pad2 = n => String(n).padStart(2, "0");
+
+// 65000 -> "01:05"  |  3725000 -> "01:02:05"
+function fmtClock(ms) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const s = t % 60;
+  return h ? `${pad2(h)}:${pad2(m)}:${pad2(s)}` : `${pad2(m)}:${pad2(s)}`;
+}
+
+// ícones de aplicativo já buscados (application_id -> url, "" = sem ícone)
+const appIcons = {};
+const appIconPending = new Set();
+
+// imagem do jogo: arte do rich presence; se não tiver, o ícone oficial do app no Discord
+function gameImage(game) {
+  const url = activityImage(game);
+  if (url) return url;
+
+  const id = game.application_id;
+  if (!id) return "";
+  if (id in appIcons) return appIcons[id];
+
+  if (!appIconPending.has(id)) {
+    appIconPending.add(id);
+
+    fetch(`https://discord.com/api/v10/applications/${id}/rpc`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => {
+        appIcons[id] = j?.icon
+          ? `https://cdn.discordapp.com/app-icons/${id}/${j.icon}.png?size=128`
+          : "";
+      })
+      .catch(() => { appIcons[id] = ""; })
+      .finally(() => {
+        appIconPending.delete(id);
+        fetchDiscord(); // redesenha o card já com a imagem
+      });
+  }
+
+  return "";
+}
+
+function gameCard(game) {
+  const details = game.details || "";
+  const state = game.state || "";
+  const start = game.timestamps?.start || "";
+
+  const timer = start
+    ? `<div class="act-timer" data-start="${esc(start)}">${ICON_GAME}<span class="t-run">00:00</span></div>`
+    : "";
+
+  return `
+<div class="act-card game">
+  <div class="act-head"><span>Playing</span></div>
+  <div class="act-body">
+    ${artHTML(gameImage(game), ICON_GAME)}
+    <div class="act-info">
+      <strong class="act-title">${esc(game.name)}</strong>
+      ${details ? `<span class="act-sub">${esc(details)}</span>` : ""}
+      ${state ? `<span class="act-sub">${esc(state)}</span>` : ""}
+      ${timer}
+    </div>
+  </div>
+</div>`;
+}
+
+function spotifyCard(sp) {
+  const t = sp.timestamps || {};
+  const artist = String(sp.artist || "").replace(/;\s*/g, ", ");
+  const total = t.end && t.start ? fmtClock(t.end - t.start) : "00:00";
+
+  return `
+<div class="act-card spotify">
+  <div class="act-head"><span>Listening to Spotify</span>${ICON_SPOTIFY}</div>
+  <div class="act-body">
+    ${artHTML(sp.album_art_url, ICON_MUSIC)}
+    <div class="act-info">
+      <strong class="act-title">${esc(sp.song)}</strong>
+      <span class="act-sub">${esc(artist)}</span>
+      <div class="act-time" data-start="${esc(t.start || 0)}" data-end="${esc(t.end || 0)}">
+        <span class="t-now">00:00</span>
+        <div class="act-progress"><i></i></div>
+        <span class="t-end">${total}</span>
+      </div>
+    </div>
+  </div>
+</div>`;
+}
+
+function statusLine(custom) {
+  const e = custom.emoji;
+  let emoji = "";
+
+  if (e?.id) {
+    emoji = `<img class="act-emoji" src="https://cdn.discordapp.com/emojis/${esc(e.id)}.${e.animated ? "gif" : "png"}?size=32" alt="">`;
+  } else if (e?.name) {
+    emoji = esc(e.name);
+  }
+
+  const text = esc(custom.state || "");
+  if (!emoji && !text) return "";
+
+  return `<div class="act-status">${emoji} ${text}</div>`;
+}
+
+// html dos dois cards (jogo + Spotify), usado no modal do "+1"
+let allCardsHTML = "";
+
+// ===== modal com todas as atividades =====
+const actModal = document.createElement("div");
+actModal.id = "act-modal";
+actModal.innerHTML = `
+<div class="act-modal-box" role="dialog" aria-modal="true" aria-label="Current activity">
+  <div class="act-modal-head">
+    <span>Current activity</span>
+    <button class="act-modal-close" type="button" aria-label="Fechar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="act-modal-body"></div>
+</div>`;
+document.body.appendChild(actModal);
+
+const actModalBody = actModal.querySelector(".act-modal-body");
+
+function openActModal() {
+  if (!allCardsHTML) return;
+  actModalBody.innerHTML = allCardsHTML;
+  tickActivity();
+  actModal.classList.add("open");
+}
+
+function closeActModal() {
+  actModal.classList.remove("open");
+}
+
+// mantém o modal atualizado (ou fecha se a atividade acabou)
+function syncActModal() {
+  if (!actModal.classList.contains("open")) return;
+  if (!allCardsHTML) return closeActModal();
+  actModalBody.innerHTML = allCardsHTML;
+  tickActivity();
+}
+
+activityEl.addEventListener("click", e => {
+  if (e.target.closest(".act-peek")) openActModal();
+});
+
+actModal.addEventListener("click", e => {
+  if (e.target === actModal || e.target.closest(".act-modal-close")) closeActModal();
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeActModal();
+});
+
 function formatActivity(data) {
   const activities = data.activities || [];
 
@@ -82,47 +290,53 @@ function formatActivity(data) {
   const spotify = data.spotify;
   const custom = activities.find(a => a.type === 4);
 
-  let text = "";
+  let html = "";
 
-  if (game) {
-    text = `<span>${ICON_GAME} Jogando ${game.name}</span>`; 
+  allCardsHTML = "";
 
-    if (spotify) {
-      text += " +1";
-    }
+  // um card só: o jogo tem prioridade sobre o Spotify
+  if (game || spotify) {
+    html += `<div class="act-title-label">Current activity</div>`;
 
-    if (custom?.emoji) {
-      text += ` • ${custom.emoji.name || ""}`;
-    }
-
-    if (custom?.state && custom.emoji) {
-      text += ` ${custom.state}`;
-    }
-  }
-
-  else if (spotify) {
-    text = `<span>${ICON_MUSIC} ${spotify.song} - ${spotify.artist}</span>`; 
-
-    if (custom?.emoji) {
-      text += ` • ${custom.emoji.name || ""}`;
-    }
-
-    if (custom?.state && custom.emoji) {
-      text += ` ${custom.state}`;
-    }
-  }
-
-  else if (custom) {
-    if (custom.emoji && custom.state) {
-      text = `${custom.emoji.name || ""} ${custom.state}`;
-    } else if (custom.emoji) {
-      text = custom.emoji.name;
+    if (game && spotify) {
+      // card do jogo por cima; atrás dele aparece só uma borda com "+1"
+      allCardsHTML = gameCard(game) + spotifyCard(spotify);
+      html += `
+<div class="act-stack">
+  <button class="act-peek" type="button" aria-label="See the 2 activities"><span>+1</span></button>
+  ${gameCard(game)}
+</div>`;
     } else {
-      text = custom.state;
+      html += game ? gameCard(game) : spotifyCard(spotify);
     }
   }
 
-  return text || ""; 
+  // status personalizado: com card só se tiver emoji; sozinho, aparece sempre
+  if (custom && (!(game || spotify) || custom.emoji)) {
+    html += statusLine(custom);
+  }
+
+  return html;
+}
+
+// atualiza tempo/barra sem refazer o card
+function tickActivity() {
+  const now = Date.now();
+
+  document.querySelectorAll(".act-time").forEach(el => {
+    const s = +el.dataset.start;
+    const e = +el.dataset.end;
+    if (!s || !e || e <= s) return;
+
+    const elapsed = Math.min(Math.max(now - s, 0), e - s);
+    el.querySelector(".t-now").textContent = fmtClock(elapsed);
+    el.querySelector(".act-progress i").style.width = (elapsed / (e - s) * 100) + "%";
+  });
+
+  document.querySelectorAll(".act-timer").forEach(el => {
+    const s = +el.dataset.start;
+    if (s) el.querySelector(".t-run").textContent = fmtClock(now - s);
+  });
 }
 
 async function fetchDiscord() {
@@ -142,6 +356,8 @@ async function fetchDiscord() {
 
     setTimeout(() => {
       activityEl.innerHTML = newText;
+      tickActivity();
+      syncActModal();
       activityEl.parentElement.classList.remove("fade");
     }, 200);
 
@@ -152,4 +368,4 @@ async function fetchDiscord() {
 
 fetchDiscord();
 setInterval(fetchDiscord, 15000);
-
+setInterval(tickActivity, 1000);

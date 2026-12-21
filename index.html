@@ -9,9 +9,15 @@
 
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
 
   <meta name="google-site-verification" content="jPtJaoGcummeTa4IqHP5K26SDye0NBzzZVQ7nKh25IA" />
   <title>Andrezinho</title>
+
+  <!-- Conexão antecipada com o YouTube (carrega o vídeo mais rápido) -->
+  <link rel="preconnect" href="https://www.youtube.com">
+  <link rel="preconnect" href="https://i.ytimg.com">
 
   <!-- Fonte -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;600&display=swap">
@@ -28,10 +34,10 @@
 
 <body>
 
-  <!-- Background video -->
-  <video autoplay loop muted playsinline preload="auto" id="bg-video">
-    <source src="movies/fgwyvfwhubfwjfn.mp4" type="video/mp4">
-  </video>
+  <!-- Background video (YouTube, sem som, em loop) -->
+  <div id="bg-video" aria-hidden="true">
+    <div id="bg-yt"></div>
+  </div>
 
   <!-- Overlay -->
   <div class="overlay"></div>
@@ -42,10 +48,10 @@
 
       <img src="assets/profile.jpg" alt="profile" class="avatar">
 
-      <h1>Andrezinho</h1>
+      <h1>André "Andrezinho"</h1>
 
       <p class="desc">
-        <span>Developer</span>
+        <span>22, Developer</span>
         <span>“different perspectives”</span>
       </p>
 
@@ -87,6 +93,54 @@
       </div>
   </main>
 
+  <!-- Ad banner fixo: Kayo Extension -->
+  <aside class="ad-bar" aria-label="Advertisement">
+    <a class="ad-link" href="https://usekayo.site" target="_blank" rel="noopener noreferrer sponsored">
+
+      <div class="ad-brand">
+        <img class="ad-logo" src="assets/kayo.png" alt="Kayo">
+        <span class="ad-name">Kayo</span>
+      </div>
+
+      <div class="ad-copy">
+        <div class="ad-slide active">
+          <span class="ad-kicker">Browser extension</span>
+          <strong>Your new tab, reimagined.</strong>
+          <p>Kayo replaces your browser's new tab page with a space made by you.</p>
+        </div>
+        <div class="ad-slide">
+          <span class="ad-kicker">Wallpaper Center</span>
+          <strong>4K wallpapers on every tab.</strong>
+          <p>Pick a wallpaper from the built-in catalog and change it anytime.</p>
+        </div>
+        <div class="ad-slide">
+          <span class="ad-kicker">Dock &amp; Calendar</span>
+          <strong>Everything one click away.</strong>
+          <p>Your favorite sites in a dock, plus a calendar, right on the new tab.</p>
+        </div>
+        <div class="ad-slide">
+          <span class="ad-kicker">Side Hub</span>
+          <strong>Your apps in a side panel.</strong>
+          <p>Open WhatsApp, YouTube, Discord and more beside the page you're on.</p>
+        </div>
+        <div class="ad-slide">
+          <span class="ad-kicker">Compatibility</span>
+          <strong>Works on Chrome, Edge and Brave.</strong>
+          <p>Install it from the Kayo website and make your browser yours.</p>
+        </div>
+        <span class="ad-dots" aria-hidden="true"><i class="active"></i><i></i><i></i><i></i><i></i></span>
+      </div>
+
+      <span class="ad-cta">Get Kayo <i data-lucide="arrow-up-right"></i></span>
+
+      <div class="ad-visual" aria-hidden="true">
+        <img src="assets/kayo-preview.png" alt="" loading="lazy">
+      </div>
+    </a>
+
+    <span class="ad-info" title="Ad for Kayo Extension"><i data-lucide="info"></i></span>
+  </aside>
+
   <!-- Image modal -->
   <div class="img-modal" id="image-modal">
     <button class="close-btn" id="closeModal">
@@ -94,6 +148,26 @@
     </button>
     <img src="" alt="preview" id="modal-img">
   </div>
+
+  <!-- Ad: alterna os textos -->
+  <script>
+    (function () {
+      var bar = document.querySelector('.ad-bar');
+      var slides = bar.querySelectorAll('.ad-slide');
+      var dots = bar.querySelectorAll('.ad-dots i');
+      var i = 0, timer;
+      function show(n) {
+        slides[i].classList.remove('active'); dots[i].classList.remove('active');
+        i = n;
+        slides[i].classList.add('active'); dots[i].classList.add('active');
+      }
+      function start() { stop(); timer = setInterval(function () { show((i + 1) % slides.length); }, 5000); }
+      function stop() { clearInterval(timer); }
+      bar.addEventListener('mouseenter', stop);
+      bar.addEventListener('mouseleave', start);
+      start();
+    })();
+  </script>
 
   <!-- JS -->
   <script src="script.js"></script>
