@@ -1268,3 +1268,95 @@ body.loading .ad-bar {
     transform: none;
   }
 }
+
+/* =========================
+   ABA DE ATIVIDADE
+========================= */
+.content[hidden] {
+  display: none;
+}
+
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-top: 6px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.tab-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.tab-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.activity-view {
+  width: min(380px, 100%);
+  max-height: 100%;
+  padding: 16px;
+  text-align: left;
+  align-items: stretch;
+}
+
+.av-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.av-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.av-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.activity-view h2 {
+  margin: 14px 0 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.av-note {
+  margin: -6px 0 8px;
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.av-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.activity-view .act-card {
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.av-empty {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+/* celular deitado: mostra os detalhes também na aba */
+.activity-view .act-sub {
+  display: block;
+}

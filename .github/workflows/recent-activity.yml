@@ -1,0 +1,40 @@
+name: Recent activity
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: recent-activity
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Update and publish to the "data" branch
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir out
+          if git fetch origin data --depth=1; then
+            git show FETCH_HEAD:recent.json > out/recent.json
+            cp out/recent.json before.json
+          fi
+          node scripts/update-recent.mjs out/recent.json
+          if [ -f before.json ] && cmp -s before.json out/recent.json; then exit 0; fi
+          cd out
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add recent.json
+          git commit -qm "Update recent activity"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data

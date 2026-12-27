@@ -346,6 +346,10 @@ async function fetchDiscord() {
 
     if (!json.success) return;
 
+    // avisa a aba de atividade (activity.js)
+    window.presence = json.data;
+    document.dispatchEvent(new Event("presence"));
+
     const newText = formatActivity(json.data);
 
     if (newText === lastText) return;

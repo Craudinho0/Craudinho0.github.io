@@ -44,7 +44,7 @@
 
   <!-- Main content -->
   <main class="container">
-    <div class="content">
+    <div class="content" id="view-profile">
 
       <img src="assets/profile.jpg" alt="profile" class="avatar">
 
@@ -91,6 +91,29 @@
         </a> -->
 
       </div>
+
+      <button class="tab-btn" id="openActivity" type="button">
+        <i data-lucide="activity"></i> Activity
+      </button>
+    </div>
+
+    <section class="content activity-view" id="view-activity" aria-label="Activity" hidden>
+      <div class="av-top">
+        <button class="tab-btn" id="closeActivity" type="button">
+          <i data-lucide="arrow-left"></i> Profile
+        </button>
+        <img src="assets/profile.jpg" alt="" class="av-avatar">
+      </div>
+
+      <div class="av-scroll">
+        <h2>Current activity</h2>
+        <div class="av-list" id="av-current"></div>
+
+        <h2>Recent activity</h2>
+        <p class="av-note">Last 30 days</p>
+        <div class="av-list" id="av-recent"></div>
+      </div>
+    </section>
   </main>
 
   <!-- Ad banner fixo: Kayo Extension -->
@@ -171,6 +194,7 @@
 
   <!-- JS -->
   <script src="script.js"></script>
+  <script src="activity.js"></script>
 
 </body>
 
