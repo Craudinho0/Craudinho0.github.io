@@ -7,6 +7,9 @@
   const currentEl = document.getElementById("av-current");
   const recentEl = document.getElementById("av-recent");
 
+  // a última música só aparece em "Recent activity" depois de 5 min sem ouvir nada
+  const SONG_IDLE_MS = 5 * 60 * 1000;
+
   let recent = null; // null = carregando
   let lastCurrent = "";
 
@@ -41,8 +44,18 @@
     const sp = window.presence?.spotify;
     if (sp) live.add("song:" + sp.track_id);
 
-    const limit = Date.now() - 30 * 864e5;
-    const items = recent.filter(i => i.lastSeen > limit && !live.has(i.key));
+    const now = Date.now();
+    const limit = now - 30 * 864e5;
+
+    const items = recent.filter(i => {
+      if (i.lastSeen <= limit || live.has(i.key)) return false;
+
+      if (i.type === "song") {
+        if (sp) return false;                              // ouvindo agora: só aparece em "Current activity"
+        if (now - i.lastSeen < SONG_IDLE_MS) return false; // parou há pouco: espera os 5 min
+      }
+      return true;
+    });
 
     recentEl.innerHTML = items.map(i => `
       <div class="act-card ${i.type === "song" ? "spotify" : "game"}">
