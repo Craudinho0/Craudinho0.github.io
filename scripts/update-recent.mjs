@@ -3,7 +3,9 @@ import { readFile, writeFile } from "node:fs/promises";
 
 const USER_ID = "890401096617566268";
 const FILE = process.argv[2];
-const MAX_PER_TYPE = 5;
+// quantos itens guardar de cada tipo no histórico.
+// música: só a última (igual ao Discord, a nova substitui a antiga); jogos: os 5 mais recentes
+const MAX_PER_TYPE = { song: 1, game: 5 };
 
 const old = await readFile(FILE, "utf8").then(JSON.parse).catch(() => []);
 const res = await fetch(`https://api.lanyard.rest/v1/users/${USER_ID}`);
@@ -47,6 +49,6 @@ const count = {};
 const list = [...items.values()]
   .filter(i => i.lastSeen > now - 30 * 864e5)
   .sort((a, b) => b.lastSeen - a.lastSeen)
-  .filter(i => (count[i.type] = (count[i.type] || 0) + 1) <= MAX_PER_TYPE);
+  .filter(i => (count[i.type] = (count[i.type] || 0) + 1) <= (MAX_PER_TYPE[i.type] ?? 5));
 
 await writeFile(FILE, JSON.stringify(list, null, 2));
